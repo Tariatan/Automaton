@@ -11,6 +11,18 @@ Versioning rule:
 - **Minor** - new backward-compatible feature
 - **Patch** - backward-compatible bug fix only
 
+## [1.3.2] - 2026-12-08
+
+### Fixed
+
+- Detect shifted daily gift Close buttons after claiming a reward.
+
+## [1.3.1] - 2026-12-08
+
+### Fixed
+
+- Detect daily gift Claim buttons shifted beyond the initial search area.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

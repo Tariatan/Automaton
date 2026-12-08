@@ -11,6 +11,18 @@ Versioning rule:
 - **Minor** - new backward-compatible feature
 - **Patch** - backward-compatible bug fix only
 
+## [1.1.4] - 2026-12-08
+
+### Fixed
+
+- Cover the shifted Close button on an already-claimed daily gift popup.
+
+## [1.1.3] - 2026-12-08
+
+### Fixed
+
+- Cover the shifted daily gift Claim button that previously blocked login.
+
 ## [1.1.2] - 2026-12-08
 
 ### Fixed

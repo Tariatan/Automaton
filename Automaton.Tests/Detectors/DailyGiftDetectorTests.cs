@@ -81,6 +81,31 @@ public sealed class DailyGiftDetectorTests
     }
 
     [Theory]
+    [InlineData("claim.png", true, 1762, 156, 16)]
+    [InlineData("close.png", false, 1793, 94, 15)]
+    public void Detect_ActionButtonShiftedWithinFallbackSearch_ReturnsShiftedBounds(
+        string filename, bool claim, int x, int width, int offsetX)
+    {
+        // Arrange
+        using var image = ScreenshotLoader.LoadOrSkip($"DailyLogin/{filename}");
+        using var source = new Mat(image, new Rect(x, 1383, width, 48));
+        using var button = source.Clone();
+        var shiftedBounds = new Rect(x + offsetX, 1390, width, 48);
+        using var destination = new Mat(image, shiftedBounds);
+        source.SetTo(Scalar.Black);
+        button.CopyTo(destination);
+        using var detector = new DailyGiftDetector();
+
+        // Act
+        var found = detector.Detect(image, out var detection);
+
+        // Assert
+        Assert.True(found);
+        Assert.Equal(claim ? shiftedBounds : null, detection.ClaimButtonBounds);
+        Assert.Equal(claim ? null : shiftedBounds, detection.CloseButtonBounds);
+    }
+
+    [Theory]
     [InlineData(467, 480, 323, 39)]
     [InlineData(1988, 486, 92, 27)]
     [InlineData(497, 1477, 288, 31)]

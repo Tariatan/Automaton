@@ -17,6 +17,8 @@ internal sealed class DailyGiftDetector : IDisposable
     private const int WindowSearchMarginX = 50;
     private const int WindowSearchMarginY = 200;
     private const int PositionTolerance = 4;
+    private const int ActionSearchMarginX = 24;
+    private const int ActionSearchMarginY = 12;
     private static readonly int[] SearchPaddings = [0, PositionTolerance];
     private static readonly Rect TitleBounds = new(24, 17, 323, 39);
     private static readonly Rect ControlsBounds = new(1545, 23, 92, 27);
@@ -69,13 +71,16 @@ internal sealed class DailyGiftDetector : IDisposable
             return false;
         }
 
+        var claimBounds = Match(window, m_Claim, ClaimBounds, MinimumClaimMatchScore, MinimumExactClaimMatchScore)
+            ?? FindShiftedActionButton(window, m_Claim, ClaimBounds, MinimumClaimMatchScore);
+        var closeBounds = Match(window, m_Close, CloseBounds)
+            ?? FindShiftedActionButton(window, m_Close, CloseBounds, MinimumMatchScore);
+
         detection = new DailyGiftDetectorDetection(
             true,
             new Rect(searchBounds.X + windowBounds.X, searchBounds.Y + windowBounds.Y, WindowWidth, WindowHeight),
-            ToScreenBounds(
-                Match(window, m_Claim, ClaimBounds, MinimumClaimMatchScore, MinimumExactClaimMatchScore),
-                searchBounds.Location + windowBounds.Location),
-            ToScreenBounds(Match(window, m_Close, CloseBounds), searchBounds.Location + windowBounds.Location));
+            ToScreenBounds(claimBounds, searchBounds.Location + windowBounds.Location),
+            ToScreenBounds(closeBounds, searchBounds.Location + windowBounds.Location));
         return true;
     }
 
@@ -94,7 +99,14 @@ internal sealed class DailyGiftDetector : IDisposable
     private static bool IsWithin(Rect bounds, Size size)
         => bounds.X >= 0 && bounds.Y >= 0 && bounds.Right <= size.Width && bounds.Bottom <= size.Height;
 
-    private static Rect? FindMatch(Mat image, Mat template, Rect searchBounds)
+    private static Rect? FindShiftedActionButton(Mat window, Mat template, Rect bounds, double minimumMatchScore)
+        => FindMatch(window, template, new Rect(
+            bounds.X - ActionSearchMarginX,
+            bounds.Y - ActionSearchMarginY,
+            bounds.Width + 2 * ActionSearchMarginX,
+            bounds.Height + 2 * ActionSearchMarginY), minimumMatchScore);
+
+    private static Rect? FindMatch(Mat image, Mat template, Rect searchBounds, double minimumMatchScore = MinimumMatchScore)
     {
         if (!IsWithin(searchBounds, image.Size())
             || searchBounds.Width < template.Width || searchBounds.Height < template.Height)
@@ -106,7 +118,7 @@ internal sealed class DailyGiftDetector : IDisposable
         using var result = new Mat();
         Cv2.MatchTemplate(region, template, result, TemplateMatchModes.CCoeffNormed);
         Cv2.MinMaxLoc(result, out _, out var score, out _, out var location);
-        return score >= MinimumMatchScore
+        return score >= minimumMatchScore
             ? new Rect(searchBounds.X + location.X, searchBounds.Y + location.Y, template.Width, template.Height)
             : null;
     }
