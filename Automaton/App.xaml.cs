@@ -18,6 +18,8 @@ public partial class App
     private ServiceProvider? m_ServiceProvider;
     private ApplicationLogFiles? m_LogFiles;
 
+    internal static string Version => typeof(App).Assembly.GetName().Version!.ToString(3);
+
     protected override void OnStartup(StartupEventArgs e)
     {
 
@@ -27,7 +29,8 @@ public partial class App
         m_LogFiles = ApplicationLogging.Configure();
 
         Log.ForContext<App>().Information(
-            "Automaton started. ActiveLogFilePath={ActiveLogFilePath}, TelemetryLogFilePath={TelemetryLogFilePath}, Arguments={Arguments}",
+            "Automaton started. Version: '{AppVersion}', ActiveLogFilePath: '{ActiveLogFilePath}', TelemetryLogFilePath: '{TelemetryLogFilePath}', Arguments: '{Arguments}'",
+            Version,
             m_LogFiles.ActiveLogFilePath,
             m_LogFiles.TelemetryLogFilePath,
             e.Args);

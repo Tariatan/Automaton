@@ -58,6 +58,12 @@ The window has three tabs:
 | `Automaton` | Domain logic and WPF UI: image analysis pipeline, automation state machine, detectors |
 | `Automaton.Tests` | Test suite (unit + integration) |
 
+## Changelogs
+
+- [Automaton](CHANGELOG.md)
+- [Automaton.Core](Automaton.Core/CHANGELOG.md)
+- [Automaton.Tests](Automaton.Tests/CHANGELOG.md)
+
 ## Documentation
 
 - [`docs/Polygon-Detection-Heuristics.md`](docs/Polygon-Detection-Heuristics.md) — polygon identification best practices and design decisions for the detection pipeline

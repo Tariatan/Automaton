@@ -75,7 +75,7 @@ internal partial class MainWindow
             m_AutoStartAutomation);
     }
 
-    public string AppVersionText => $"v. {typeof(MainWindow).Assembly.GetName().Version!.ToString(3)}";
+    public string AppVersionText => $"v. {App.Version}";
 
     private void InitializeControls()
     {

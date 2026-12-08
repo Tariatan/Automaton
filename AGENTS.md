@@ -65,9 +65,10 @@ version changes, also bump the main project Automaton, even if its implementatio
 is unchanged. Do not bump other unchanged projects merely because they reference
 or ship with a changed project.
 
-Record notable implementation changes in [CHANGELOG.md](CHANGELOG.md) under the
-affected project's version, newest first, with a date and the appropriate Keep
-a Changelog category. Use Major for breaking behavior, Minor for compatible
+Record notable implementation changes in the affected project's changelog
+([Automaton](CHANGELOG.md), [Automaton.Core](Automaton.Core/CHANGELOG.md), or
+[Automaton.Tests](Automaton.Tests/CHANGELOG.md)). List versions newest first, with
+a date and the appropriate Keep a Changelog category. Use Major for breaking behavior, Minor for compatible
 features, and Patch for compatible bug fixes. Keep version metadata and changelog
 entries aligned; planned rework belongs in the user's plan until implemented.
 
@@ -86,7 +87,7 @@ only when a significant application design decision changes, such as architectur
 component responsibilities or boundaries, or a core workflow contract. Keep the
 TDD concise and focused on durable design rationale. Routine features, bug fixes,
 UI adjustments, implementation details, test results, and progress notes belong
-in CHANGELOG.md, focused documentation, or repository memory when requested;
+in the relevant changelog, focused documentation, or repository memory when requested;
 they do not require a TDD update unless they materially change application design.
 Leave docs/PLAN.md unchanged. Link focused documents from the TDD only when they
 support an important design decision.

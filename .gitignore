@@ -1,9 +1,13 @@
+desktop.ini
+desktop*.ico
+
 .vs
 .dotnet/
 .idea/
 .claude/
 Automaton/bin/
 Automaton/obj/
+/publish/
 Automaton.Core/bin/
 Automaton.Core/obj/
 Automaton/Hallmark

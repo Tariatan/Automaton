@@ -76,7 +76,7 @@ public sealed class RecoverMaxSubmissionsPopupStateTests
     }
 
     [Fact]
-    public void Execute_NoNextPilotExists_LogsOutCapturesFinalPilotScreenAndReturnsNoFurtherPilotsAvailable()
+    public void Execute_NoNextPilotExists_LogsOutCapturesFinalPilotScreenQuitsAndReturnsNoFurtherPilotsAvailable()
     {
         // Arrange
         using var workspace = new TemporaryDirectory();
@@ -84,7 +84,8 @@ public sealed class RecoverMaxSubmissionsPopupStateTests
         var events = new List<string>();
         var gameActionService = new StubGameActionService
         {
-            OnLogout = () => events.Add("logout")
+            OnLogout = () => events.Add("logout"),
+            OnQuitGame = () => events.Add("quit"),
         };
         var screenCaptureService = CreateScreenCaptureService(
             () =>
@@ -133,11 +134,10 @@ public sealed class RecoverMaxSubmissionsPopupStateTests
         var capturePath = Assert.IsType<string>(transition.CapturePath);
         Assert.EndsWith(".discovery-no-further-pilots-available.png", capturePath);
         Assert.True(File.Exists(capturePath));
-        Assert.Equal(["logout", "capture"], events);
+        Assert.Equal(["logout", "capture", "quit"], events);
         Assert.True(gameActionService.LogoutCalled);
         Assert.Equal(1, gameActionService.LogoutCallCount);
         Assert.False(gameActionService.CloseGameClientCalled);
-        Assert.False(gameActionService.QuitGameCalled);
         Assert.Empty(automationInputController.Delays);
         Assert.Equal(3, context.CurrentPilotIndex);
     }

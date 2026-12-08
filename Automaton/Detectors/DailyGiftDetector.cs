@@ -7,6 +7,8 @@ namespace Automaton.Detectors;
 internal sealed class DailyGiftDetector : IDisposable
 {
     private const double MinimumMatchScore = 0.88;
+    private const double MinimumClaimMatchScore = 0.87;
+    private const double MinimumExactClaimMatchScore = 0.84;
     private const double EarlyExitScore = 0.98;
     private const int WindowLeft = 440;
     private const int WindowTop = 450;
@@ -70,7 +72,9 @@ internal sealed class DailyGiftDetector : IDisposable
         detection = new DailyGiftDetectorDetection(
             true,
             new Rect(searchBounds.X + windowBounds.X, searchBounds.Y + windowBounds.Y, WindowWidth, WindowHeight),
-            ToScreenBounds(Match(window, m_Claim, ClaimBounds), searchBounds.Location + windowBounds.Location),
+            ToScreenBounds(
+                Match(window, m_Claim, ClaimBounds, MinimumClaimMatchScore, MinimumExactClaimMatchScore),
+                searchBounds.Location + windowBounds.Location),
             ToScreenBounds(Match(window, m_Close, CloseBounds), searchBounds.Location + windowBounds.Location));
         return true;
     }
@@ -129,10 +133,16 @@ internal sealed class DailyGiftDetector : IDisposable
         return gray;
     }
 
-    private static Rect? Match(Mat window, Mat template, Rect expectedBounds)
+    private static Rect? Match(
+        Mat window,
+        Mat template,
+        Rect expectedBounds,
+        double minimumMatchScore = MinimumMatchScore,
+        double? minimumExactMatchScore = null)
     {
         var bestScore = double.NegativeInfinity;
         Rect? bestBounds = null;
+        Rect? exactMatch = null;
         // Check the fixed position first; only search nearby when confidence is lower.
         foreach (var padding in SearchPaddings)
         {
@@ -145,6 +155,11 @@ internal sealed class DailyGiftDetector : IDisposable
             using var result = new Mat();
             Cv2.MatchTemplate(region, template, result, TemplateMatchModes.CCoeffNormed);
             Cv2.MinMaxLoc(result, out _, out var score, out _, out var location);
+            if (padding == 0 && minimumExactMatchScore is { } exactThreshold && score >= exactThreshold)
+            {
+                exactMatch = expectedBounds;
+            }
+
             if (score > bestScore)
             {
                 bestScore = score;
@@ -157,7 +172,7 @@ internal sealed class DailyGiftDetector : IDisposable
             }
         }
 
-        return bestScore >= MinimumMatchScore ? bestBounds : null;
+        return bestScore >= minimumMatchScore ? bestBounds : exactMatch;
     }
 
     private static Rect? ToScreenBounds(Rect? bounds, Point offset)

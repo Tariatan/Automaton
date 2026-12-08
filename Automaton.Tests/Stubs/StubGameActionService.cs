@@ -17,12 +17,14 @@ internal sealed class StubGameActionService : IGameActionService
     public Size? LastTryHideUiImageSize { get; private set; }
     public Action? OnCloseGameClient { get; init; }
     public Action? OnLogout { get; init; }
+    public Action? OnQuitGame { get; init; }
     public Action? OnTryHideUi { get; init; }
 
     public void QuitGame(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         QuitGameCalled = true;
+        OnQuitGame?.Invoke();
     }
 
     public void CloseGameClient(CancellationToken cancellationToken)
