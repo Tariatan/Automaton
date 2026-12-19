@@ -64,15 +64,15 @@ internal sealed class ProjectDiscoveryAutomationService(
         CancellationToken cancellationToken,
         DiscoveryAutomationStateKind startingState = DiscoveryAutomationStateKind.Discover,
         int initialPilotIndex = InitialPilotIndex,
-        IProgress<DiscoveryAutomationStateKind>? progress = null)
+        IProgress<DiscoveryAutomationProgress>? progress = null)
     {
         Logger.Information("Automation loop starting. InitialPilotIndex={InitialPilotIndex}", initialPilotIndex);
         BeginKnownSampleTemplatePreload(cancellationToken);
         automationInputController.Delay(Delays.AutomationStartupDelayMs, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var context = new ProjectDiscoveryAutomationContext(initialPilotIndex);
-        var currentState = SetCurrentState(startingState, progress);
+        var context = new ProjectDiscoveryAutomationContext(initialPilotIndex, progress);
+        var currentState = SetCurrentState(startingState, context);
 
         DiscoveryAutomationStepSummary? lastSummary = null;
         try
@@ -86,7 +86,7 @@ internal sealed class ProjectDiscoveryAutomationService(
                     gameActionService.TryHideUi(capture, cancellationToken);
                 }
 
-                (lastSummary, currentState) = ExecuteSingleStep(currentState, context, progress, cancellationToken);
+                (lastSummary, currentState) = ExecuteSingleStep(currentState, context, cancellationToken);
 
                 if (lastSummary.Action == DiscoveryAutomationActionKind.Reboot)
                 {
@@ -115,14 +115,14 @@ internal sealed class ProjectDiscoveryAutomationService(
                     return lastSummary;
                 }
 
-                if (TryTransitionToRecoverConnectionLostPopup(currentState, progress, cancellationToken, out var afterConnectionLostState))
+                if (TryTransitionToRecoverConnectionLostPopup(currentState, context, cancellationToken, out var afterConnectionLostState))
                 {
                     currentState = afterConnectionLostState;
                     continue;
                 }
 
                 if (currentState.Kind != DiscoveryAutomationStateKind.RecoverClientIsRunningButtonVisible &&
-                    TryTransitionToRecoverClientIsRunningButtonVisible(currentState, progress, cancellationToken, out var afterClientIsRunningState))
+                    TryTransitionToRecoverClientIsRunningButtonVisible(currentState, context, cancellationToken, out var afterClientIsRunningState))
                 {
                     currentState = afterClientIsRunningState;
                     continue;
@@ -183,7 +183,6 @@ internal sealed class ProjectDiscoveryAutomationService(
     private (DiscoveryAutomationStepSummary Summary, IProjectDiscoveryAutomationState NextState) ExecuteSingleStep(
         IProjectDiscoveryAutomationState currentState,
         ProjectDiscoveryAutomationContext context,
-        IProgress<DiscoveryAutomationStateKind>? progress,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -211,7 +210,7 @@ internal sealed class ProjectDiscoveryAutomationService(
             transition.NextState,
             transition.Action);
         context.LastAction = transition.Action;
-        var nextState = SetCurrentState(transition.NextState, progress);
+        var nextState = SetCurrentState(transition.NextState, context);
 
         return (new DiscoveryAutomationStepSummary(
             transition.State,
@@ -228,7 +227,7 @@ internal sealed class ProjectDiscoveryAutomationService(
 
     private bool TryTransitionToRecoverConnectionLostPopup(
         IProjectDiscoveryAutomationState currentState,
-        IProgress<DiscoveryAutomationStateKind>? progress,
+        ProjectDiscoveryAutomationContext context,
         CancellationToken cancellationToken,
         out IProjectDiscoveryAutomationState nextState)
     {
@@ -244,13 +243,13 @@ internal sealed class ProjectDiscoveryAutomationService(
         DrawDebugOverlay(capture.Image, detection.Bounds, "Connection lost popup detected");
         screenCaptureService.SaveCapture(capture);
         Logger.Warning("Connection Lost popup detected during {CurrentState}. CapturePath={CapturePath}", currentState.Kind, capture.CapturePath);
-        nextState = SetCurrentState(DiscoveryAutomationStateKind.RecoverConnectionLostPopup, progress);
+        nextState = SetCurrentState(DiscoveryAutomationStateKind.RecoverConnectionLostPopup, context);
         return true;
     }
 
     private bool TryTransitionToRecoverClientIsRunningButtonVisible(
         IProjectDiscoveryAutomationState currentState,
-        IProgress<DiscoveryAutomationStateKind>? progress,
+        ProjectDiscoveryAutomationContext context,
         CancellationToken cancellationToken,
         out IProjectDiscoveryAutomationState nextState)
     {
@@ -268,7 +267,7 @@ internal sealed class ProjectDiscoveryAutomationService(
             "Client Is Running button detected during {CurrentState}. CapturePath={CapturePath}",
             currentState.Kind,
             capture.CapturePath);
-        nextState = SetCurrentState(DiscoveryAutomationStateKind.RecoverClientIsRunningButtonVisible, progress);
+        nextState = SetCurrentState(DiscoveryAutomationStateKind.RecoverClientIsRunningButtonVisible, context);
         return true;
     }
 
@@ -285,10 +284,10 @@ internal sealed class ProjectDiscoveryAutomationService(
 
     private IProjectDiscoveryAutomationState SetCurrentState(
         DiscoveryAutomationStateKind kind,
-        IProgress<DiscoveryAutomationStateKind>? progress)
+        ProjectDiscoveryAutomationContext context)
     {
         var state = discoveryAutomationStateFactory.Create(kind);
-        progress?.Report(kind);
+        context.ReportState(kind);
         return state;
     }
 }

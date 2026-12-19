@@ -132,8 +132,8 @@ internal partial class MainWindow
 
         try
         {
-            var progress = new Progress<DiscoveryAutomationStateKind>(
-                kind => StatusTextBlock.Text = $"Running: {kind.ToDisplayString()}");
+            var progress = new Progress<DiscoveryAutomationProgress>(
+                update => StatusTextBlock.Text = $"Running: {update.State.ToDisplayString()} · Pilot {update.PilotIndex}");
             var automationTask = Task.Run(
                 () => m_ProjectDiscoveryAutomationService.Automate(
                     cancellationSource.Token,
@@ -304,7 +304,7 @@ internal partial class MainWindow
         StartButton.BorderBrush = isRunning ? StopBorderBrush : StartBorderBrush;
         StartButtonGlow.Background = isRunning ? StopBrush : StartBrush;
         StatusTextBlock.Text = isRunning
-            ? "Running: Project Discovery automation"
+            ? $"Running: Project Discovery automation · Pilot {GetPilotIndex()}"
             : "Paused";
         StatusTextBlock.Foreground = isRunning ? StatusRunningBrush : StatusPausedBrush;
         SetupStatusTextBlock.Text = isRunning

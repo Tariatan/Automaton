@@ -11,6 +11,12 @@ Versioning rule:
 - **Minor** - new backward-compatible feature
 - **Patch** - backward-compatible bug fix only
 
+## [1.4.0] - 2026-12-19
+
+### Added
+
+- The Home status line shows the current pilot index during automation and updates when pilots switch.
+
 ## [1.3.3] - 2026-12-19
 
 ### Fixed
