@@ -47,7 +47,17 @@ internal sealed class DiscoverState(
             automationInputController.Delay(Delays.LoadWindowMs, cancellationToken);
         }
 
-        var captureSummary = CaptureAndAnalyzeCurrentScreen();
+        ScreenCaptureAnalysisSummary captureSummary;
+        using (var capture = screenCaptureService.CaptureCurrentScreen())
+        {
+            // A delayed submission response can arrive after the previous focused capture.
+            if (DetectPopupRecovery(capture.Image, capture.CapturePath, capture.CapturePath) is { } pendingRecovery)
+            {
+                return pendingRecovery;
+            }
+
+            captureSummary = AnalyzeCurrentScreen(capture);
+        }
 
         if (captureSummary.Analysis.Result.PlayfieldFound)
         {
@@ -110,29 +120,10 @@ internal sealed class DiscoverState(
         // Take focused screen to trace the result of submission.
         var focusedCapturePath = CaptureFocusedScreenTrace(captureSummary, cancellationToken);
 
-        // Try to detect MaxSubmissions popup first.
         using var focusedImage = Cv2.ImRead(focusedCapturePath);
-        var maxSubmissionsPopupDetection = maxSubmissionsPopupDetector.Detect(focusedImage);
-        if (maxSubmissionsPopupDetection.State == PopupState.MaxSubmissions)
+        if (DetectPopupRecovery(focusedImage, focusedCapturePath, captureSummary.CapturePath) is { } recovery)
         {
-            DrawPopupDebugOverlay(focusedCapturePath, maxSubmissionsPopupDetection, "Maximum submissions popup detected");
-            return new DiscoveryAutomationStateTransition(
-                Kind,
-                DiscoveryAutomationStateKind.RecoverMaxSubmissionsPopup,
-                DiscoveryAutomationActionKind.RecoverMaxSubmissionsPopup,
-                captureSummary.CapturePath);
-        }
-
-        // Now try to detect SlowDown popup.
-        var slowDownPopupDetection = slowDownPopupDetector.Detect(focusedImage);
-        if (slowDownPopupDetection.State == PopupState.SlowDown)
-        {
-            DrawPopupDebugOverlay(focusedCapturePath, slowDownPopupDetection, "Slow down popup detected");
-            return new DiscoveryAutomationStateTransition(
-                Kind,
-                DiscoveryAutomationStateKind.RecoverSlowDownPopup,
-                DiscoveryAutomationActionKind.RecoverSlowDownPopup,
-                captureSummary.CapturePath);
+            return recovery;
         }
 
         // Left-click the 'Continue' button.
@@ -252,10 +243,38 @@ internal sealed class DiscoverState(
             LineTypes.AntiAlias);
     }
 
-    private ScreenCaptureAnalysisSummary CaptureAndAnalyzeCurrentScreen()
+    private DiscoveryAutomationStateTransition? DetectPopupRecovery(Mat image, string imagePath, string capturePath)
+    {
+        // Try to detect MaxSubmissions popup first.
+        var maxSubmissionsPopupDetection = maxSubmissionsPopupDetector.Detect(image);
+        if (maxSubmissionsPopupDetection.State == PopupState.MaxSubmissions)
+        {
+            DrawPopupDebugOverlay(imagePath, maxSubmissionsPopupDetection, "Maximum submissions popup detected");
+            return new DiscoveryAutomationStateTransition(
+                Kind,
+                DiscoveryAutomationStateKind.RecoverMaxSubmissionsPopup,
+                DiscoveryAutomationActionKind.RecoverMaxSubmissionsPopup,
+                capturePath);
+        }
+
+        // Now try to detect SlowDown popup.
+        var slowDownPopupDetection = slowDownPopupDetector.Detect(image);
+        if (slowDownPopupDetection.State == PopupState.SlowDown)
+        {
+            DrawPopupDebugOverlay(imagePath, slowDownPopupDetection, "Slow down popup detected");
+            return new DiscoveryAutomationStateTransition(
+                Kind,
+                DiscoveryAutomationStateKind.RecoverSlowDownPopup,
+                DiscoveryAutomationActionKind.RecoverSlowDownPopup,
+                capturePath);
+        }
+
+        return null;
+    }
+
+    private ScreenCaptureAnalysisSummary AnalyzeCurrentScreen(ScreenCaptureResult capture)
     {
         var capturesDirectory = TelemetryRootDirectory.GetCapturesDirectory();
-        using var capture = screenCaptureService.CaptureCurrentScreen();
         var analysis = sampleImageProcessor.AnalyzeImage(capture.Image, capture.CapturePath);
         var accuracyDetection = AccuracyDetector.Detect(capture.Image);
         var annotatedPath = ImageAnnotator.WriteAnnotatedOutput(capture.Image, analysis, capture.CapturePath);

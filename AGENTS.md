@@ -66,8 +66,7 @@ is unchanged. Do not bump other unchanged projects merely because they reference
 or ship with a changed project.
 
 Record notable implementation changes in the affected project's changelog
-([Automaton](CHANGELOG.md), [Automaton.Core](Automaton.Core/CHANGELOG.md), or
-[Automaton.Tests](Automaton.Tests/CHANGELOG.md)). List versions newest first, with
+([Automaton](CHANGELOG.md), [Automaton.Core](Automaton.Core/CHANGELOG.md)). List versions newest first, with
 a date and the appropriate Keep a Changelog category. Use Major for breaking behavior, Minor for compatible
 features, and Patch for compatible bug fixes. Keep version metadata and changelog
 entries aligned; planned rework belongs in the user's plan until implemented.

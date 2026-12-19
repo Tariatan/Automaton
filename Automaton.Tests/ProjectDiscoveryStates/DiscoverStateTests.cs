@@ -87,6 +87,46 @@ public sealed class DiscoverStateTests
         Assert.Single(Directory.EnumerateFiles(Path.Combine(workspace.Path, "captures"), "*discovery-post-polygons.png"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Execute_PopupPresentOnEntry_RecoversBeforePlayfieldRestartOrClicks(bool maximumSubmissions)
+    {
+        // Arrange
+        using var workspace = new TemporaryDirectory();
+        var currentDirectory = Directory.GetCurrentDirectory();
+        var input = new StubAutomationInputController();
+        var game = new StubGameActionService();
+        var context = new ProjectDiscoveryAutomationContext(1) { ConsecutivePlayfieldMisses = 4 };
+        Directory.SetCurrentDirectory(workspace.Path);
+        try
+        {
+            var state = BuildState(input, game, new StubAutomationClock(), new DowntimeDetector(),
+                maximumSubmissions
+                    ? SyntheticDiscoveryImageFactory.LoadMaximumSubmissionsPopupImage
+                    : SyntheticDiscoveryImageFactory.LoadSlowDownPopupImage);
+
+            // Act
+            var transition = state.Execute(context, CancellationToken.None);
+
+            // Assert
+            Assert.Equal(maximumSubmissions
+                ? DiscoveryAutomationStateKind.RecoverMaxSubmissionsPopup
+                : DiscoveryAutomationStateKind.RecoverSlowDownPopup, transition.NextState);
+            Assert.Equal(maximumSubmissions
+                ? DiscoveryAutomationActionKind.RecoverMaxSubmissionsPopup
+                : DiscoveryAutomationActionKind.RecoverSlowDownPopup, transition.Action);
+            Assert.Equal(4, context.ConsecutivePlayfieldMisses);
+            Assert.False(game.QuitGameCalled);
+            Assert.Equal(0, input.ClickCount);
+            Assert.Empty(input.MoveTargets);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(currentDirectory);
+        }
+    }
+
     private static DiscoverState BuildState(
         StubAutomationInputController automationInputController,
         StubGameActionService gameActionService,

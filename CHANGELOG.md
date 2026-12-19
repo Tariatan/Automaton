@@ -11,6 +11,12 @@ Versioning rule:
 - **Minor** - new backward-compatible feature
 - **Patch** - backward-compatible bug fix only
 
+## [1.3.3] - 2026-12-19
+
+### Fixed
+
+- Handle delayed maximum submissions and slow down popups before drawing polygons or triggering playfield recovery.
+
 ## [1.3.2] - 2026-12-08
 
 ### Fixed
