@@ -1,102 +1,42 @@
-# Automaton agent instructions
+# Automaton Development Instructions
 
-## Start here
+## Core Principles & Safety Boundaries
 
-Read [README.md](README.md), then
-[docs/Technical_Design_Description.md](docs/Technical_Design_Description.md) for product behavior,
-architecture, and technical decisions. Load other context only as needed.
-If repository MEMORY.md or docs/PLAN.md exists, read it for handoff context or
-remaining/upcoming tasks respectively.
+- Use offline samples, disposable configuration and temporary directories for verification. Automation can inject input, restart the client, reboot or shut down Windows.
+- Keep credentials and private telemetry out of committed examples and diagnostics. Sanitize screenshots.
+- Read [docs/PLAN.md](docs/PLAN.md) for planning context. The user maintains it exclusively. Never modify its content, status or formatting.
 
-Apply the global instructions supplied with the session and follow the coding
-guidelines defined by the common harness; this file adds repository-specific rules.
+## Architecture & Design Patterns
 
-The user's current instructions take precedence. The Technical Design owns
-product behavior and technical decisions; memory is a compact handoff, not a
-second specification. Proposals are not user-confirmed requirements. Resolve
-contradictions explicitly instead of silently choosing an old memory entry.
+- Keep `Automaton.Core` project-agnostic. All game-specific logic, domain constants, settings and configuration belong in `Automaton`.
+- Read relevant [design decisions](docs/DECISIONS.md) before changing established behavior or architecture.
+- Consult [polygon detection heuristics](docs/Polygon-Detection-Heuristics.md) before changing polygon detection.
+- When creating a new `*Detector` class, read and follow [create-detector](.agents/skills/create-detector/SKILL.md). Substitute the target class name for `{DetectorName}`.
 
-## Product boundaries
+## Development & Workflow Conventions
 
-Automaton is a Windows C#/.NET WPF application for Project Discovery automation,
-with OpenCvSharp image analysis, a state machine, and telemetry. Preserve the
-existing detection, pilot rotation, rate limiting, and recovery behavior.
-Use offline samples and disposable configuration for verification.
+- Apply the supplied global instructions and common engineering conventions. Resolve conflicting requirements explicitly.
+- Identify the affected workflow and implement one usable slice at a time.
+- Bump each project whose implementation changes. Whenever any project version changes, also bump `Automaton`. Leave other unchanged projects at their current versions.
+- Use Major for breaking changes, Minor for compatible features and Patch for compatible fixes.
 
-## Architecture
+## Testing & Quality Gates
 
-- `Automaton.Core` is project-agnostic. It must not contain any game-, discovery-, or domain-specific logic or settings.
-- Domain-specific constants, settings, and configuration belong in the `Automaton` project, not in `Automaton.Core`.
-- Keep workflow changes consistent with the state and detection boundaries in the Technical Design.
+- Use the SDK and project configuration defined by `global.json` and `Automaton.slnx`. Close running Automaton instances before rebuilding.
+- Build with `dotnet build Automaton.slnx --configuration Release`.
+- Run xUnit tests with `dotnet test Automaton.slnx --configuration Release`.
+- Protect agreed behavior with characterization tests before broader refactoring. Cover affected detection, state transitions, rate limiting, cancellation and recovery.
+- Verify UI changes through native Windows mouse and keyboard interaction.
+- Report implemented, verified, planned and blocked work separately. Record checks actually run. Offline verification cannot establish live client behavior.
 
-## Prompts
+## Project Documentation
 
-Reusable prompt skills live under `.agents/skills/`. When a request matches,
-read and follow the corresponding skill file, substituting the target class
-name in place of `{DetectorName}`.
-
-- [.agents/skills/create-detector/SKILL.md](.agents/skills/create-detector/SKILL.md) — prescriptive rules for implementing a new `*Detector` class. Use when asked to create a new detector.
-
-## Work and verification
-
-Implement one usable slice at a time. Before changing code, identify the affected
-workflow in the Technical Design. Preserve existing behavior through
-characterization tests before broader refactoring. Consult
-[docs/Polygon-Detection-Heuristics.md](docs/Polygon-Detection-Heuristics.md)
-when changing polygon detection.
-
-Use the actual solution and project configuration for restore/build/test/run
-commands for Automaton.slnx; do not assume another project's SDK, dependency
-locks, or commands apply here. Automaton.Tests uses xUnit. Close running
-Automaton instances before rebuilding.
-
-Test meaningful detection, state transitions, rate limiting, cancellation, and
-recovery behavior relevant to the change. UI changes need native Windows
-mouse/keyboard checks in the affected workflow. Use sanitized screenshots and
-disposable directories; keep credentials and private telemetry out of committed
-examples and diagnostics. Offline tests do not prove live client behavior.
-Do not claim planned commands, unavailable checks, or documentation as verified
-implementation.
-
-## Versioning
-
-Bump versions for projects whose implementation changed. Whenever any project's
-version changes, also bump the main project Automaton, even if its implementation
-is unchanged. Do not bump other unchanged projects merely because they reference
-or ship with a changed project.
-
-Record notable implementation changes in the affected project's changelog
-([Automaton](CHANGELOG.md), [Automaton.Core](Automaton.Core/CHANGELOG.md)). List versions newest first, with
-a date and the appropriate Keep a Changelog category. Use Major for breaking behavior, Minor for compatible
-features, and Patch for compatible bug fixes. Keep version metadata and changelog
-entries aligned; planned rework belongs in the user's plan until implemented.
-
-## Editing Rules
-
-- docs/PLAN.md is maintained exclusively by the user. Read it for context, but never modify it, including task status, completion notes, or formatting.
-- Never add an empty line at the end of a file.
-- If a file ends with an empty line, remove that empty line.
-- Keep documentation links repository-relative. Do not publish machine-specific absolute paths or references to local agent libraries.
-
-## Maintain context
-
-Keep this file short and operational. Update
-[docs/Technical_Design_Description.md](docs/Technical_Design_Description.md)
-only when a significant application design decision changes, such as architecture,
-component responsibilities or boundaries, or a core workflow contract. Keep the
-TDD concise and focused on durable design rationale. Routine features, bug fixes,
-UI adjustments, implementation details, test results, and progress notes belong
-in the relevant changelog, focused documentation, or repository memory when requested;
-they do not require a TDD update unless they materially change application design.
-Leave docs/PLAN.md unchanged. Link focused documents from the TDD only when they
-support an important design decision.
-
-If repository MEMORY.md exists, update it only when requested by the user, with
-durable facts, evidence dates, limitations, and the next concrete step. Do not
-accumulate transcripts, secrets, private telemetry, or unverified claims.
-This concerns repository memory only, not global agent memory.
-
-At handoff, distinguish implemented, verified, planned, and blocked work. Record
-checks actually run. Do not mark a milestone complete merely because documents
-describe it. No automatic delegation, remote publication, or recurring automation
-is established by this file.
+- Maintain [README.md](README.md) for setup and usage. Keep documentation links repository-relative.
+- Keep all changelogs at the repository root. Record notable changes for each affected non-test project in [Automaton](CHANGELOG.md) or [Automaton.Core](CHANGELOG_CORE.md).
+- Use dated, newest-first Keep a Changelog entries. Align release versions with project metadata. Follow `check-changelog-versioning` for categories and release checks when available.
+- Offer to record confirmed choices when reversal is costly, the rationale is difficult to infer and a genuine trade-off exists. Use `record-decision` for accepted choices and reversals. Preserve IDs and mark superseded decisions.
+- Use `grill-with-docs` for requested design interviews and `domain-modeling` to clarify ambiguous terms. Keep the [glossary](docs/GLOSSARY.md) focused on confirmed domain definitions.
+- For optional local investigations, use `to-spec` to capture the question, acceptance criteria and rejection criteria in `docs/experiment/<idea>/SPEC.md`.
+- When incremental delivery helps, use `to-tickets` to define independently verifiable slices and dependencies in one sibling `TICKETS.md`. Ordinary changes need neither file.
+- Treat proposals as provisional until the user explicitly accepts them. Passing checks alone do not establish acceptance.
+- After acceptance, preserve the confirmed outcome through `record-decision`. Retire only the reviewed experiment after preserving evidence, resolving open work and checking references.

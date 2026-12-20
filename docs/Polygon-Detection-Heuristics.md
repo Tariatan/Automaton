@@ -2,16 +2,7 @@
 
 ## Terminology
 
-Sample: one Project Discovery plot to analyze.
-Playfield: the plot area only; exclude surrounding UI.
-Dot: one plotted cell.
-Cluster: a visible population of related dots.
-Core: the densest part of a cluster.
-Smear: a lower-density extension attached to a core.
-Comet tail: a smear that should often be separated from the dense body.
-Thinnest separation: the narrowest gap between two populations.
-Polygon: the closed boundary around one cluster.
-Gold-standard sample: a scored training/check sample depicting the expected clusters detection with brown regions.
+See the [Project Discovery glossary](GLOSSARY.md#detection) for detection terms.
 
 ## Main rules
 

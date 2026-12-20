@@ -26,6 +26,14 @@ A Windows desktop tool that automates the *Project Discovery* citizen-science mi
 
 Detection uses an HSV color mask as the primary signal (cell clusters are vivid and saturated; the surrounding game UI is dark). A known-sample matching shortcut can bypass re-detection for scatter-plot layouts that have been seen before, using pre-annotated gold-standard masks for higher accuracy.
 
+> **System effects**
+>
+> Automation can inject keyboard and mouse input, restart the game client, reboot Windows and shut down the computer. Exhausting the available pilots or reaching scheduled downtime can trigger operating system shutdown. Use offline sample processing for detection verification.
+
+## Offline sample processing
+
+Use `--process-samples` to process screenshots offline without starting the interactive automation workflow. Place input screenshots in the `samples` directory under the working directory. The application analyzes the samples, writes annotated output images and exits.
+
 ## UI overview
 
 The window has three tabs:
@@ -61,13 +69,13 @@ The window has three tabs:
 ## Changelogs
 
 - [Automaton](CHANGELOG.md)
-- [Automaton.Core](Automaton.Core/CHANGELOG.md)
-- [Automaton.Tests](Automaton.Tests/CHANGELOG.md)
+- [Automaton.Core](CHANGELOG_CORE.md)
 
 ## Documentation
 
-- [`docs/Polygon-Detection-Heuristics.md`](docs/Polygon-Detection-Heuristics.md) — polygon identification best practices and design decisions for the detection pipeline
-- [`docs/Technical_Design_Description.md`](docs/Technical_Design_Description.md) — full technical design description covering architecture, key decisions, and context diagrams
+- [Design decisions](docs/DECISIONS.md) explain the architecture and the trade-offs behind detection and submission.
+- [Glossary](docs/GLOSSARY.md) defines Project Discovery terms.
+- [Polygon detection heuristics](docs/Polygon-Detection-Heuristics.md) describe detection rules and regression cases.
 
 ## Build and test
 
